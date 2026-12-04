@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Utilities</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #E7EBEE;
+    --panel: #DCE2E5;
+    --ink: #14181C;
+    --ink-soft: #454F55;
+    --pen-red: #C0392B;
+    --pen-green: #1F6F54;
+    --line: #C7CED2;
+    --radius: 6px;
+  }
+
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 1px 1px, #ffffffaa 1px, transparent 0) 0 0/28px 28px,
+      var(--paper);
+    color: var(--ink);
+    font-family: 'Work Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  a{ color: inherit; text-decoration: none; }
+
+  header{
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 56px 32px 40px;
+  }
+  .wordmark{
+    display:flex;
+    align-items:center;
+    gap: 4px;
+  }
+  .wordmark .mark{
+    font-family:'Fraunces', serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 46px;
+    color: var(--pen-red);
+    line-height: 0.7;
+  }
+  .wordmark .word{
+    font-family:'Fraunces', serif;
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header .count{
+    margin-top: 10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding-left: 2px;
+  }
+
+  .grid{
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 32px 64px;
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+  }
+
+  .tile{
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 26px 24px;
+    min-height: 168px;
+    display:flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .tile::before{
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--pen-red);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .18s ease;
+  }
+  .tile:hover{
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px -12px rgba(20,24,28,0.28);
+    border-color: #a9b2b7;
+  }
+  .tile:hover::before{ transform: scaleX(1); }
+
+  .tile .mark{
+    font-family:'Fraunces', serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 40px;
+    color: var(--pen-red);
+    line-height: 1;
+  }
+
+  .tile .name{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    margin-top: 20px;
+  }
+
+  .tile .desc{
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin-top: 5px;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark"><span class="mark">,</span><span class="word">Utilities</span></div>
+  <div class="count">5 tools</div>
+</header>
+
+<div class="grid">
+
+  <a class="tile" href="/splice">
+    <span class="mark">,</span>
+    <div>
+      <div class="name">Splice</div>
+      <div class="desc">Join a column of lines into a delimited string, or split one back apart.</div>
+    </div>
+  </a>
+
+  <a class="tile" href="/brace">
+    <span class="mark" style="font-family:'IBM Plex Mono', monospace; font-style: normal;">{ }</span>
+    <div>
+      <div class="name">Brace</div>
+      <div class="desc">Format raw JSON with indentation, or minify it back down.</div>
+    </div>
+  </a>
+
+  <a class="tile" href="/percent">
+    <span class="mark" style="font-family:'IBM Plex Mono', monospace; font-style: normal;">%</span>
+    <div>
+      <div class="name">Percent</div>
+      <div class="desc">Encode text for a URL, or decode a percent-encoded string.</div>
+    </div>
+  </a>
+
+  <a class="tile" href="/base64">
+    <span class="mark" style="font-family:'IBM Plex Mono', monospace; font-style: normal; font-size:32px;">64</span>
+    <div>
+      <div class="name">Base64</div>
+      <div class="desc">Encode plain text to Base64, or decode it back.</div>
+    </div>
+  </a>
+
+  <a class="tile" href="/token">
+    <span class="mark" style="font-family:'IBM Plex Mono', monospace; font-style: normal;">.</span>
+    <div>
+      <div class="name">Token</div>
+      <div class="desc">Decode a JWT into its header, payload, and signature.</div>
+    </div>
+  </a>
+
+</div>
+
+</body>
+</html>

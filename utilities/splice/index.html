@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Splice — a text delimiter tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #E7EBEE;
+    --panel: #DCE2E5;
+    --ink: #14181C;
+    --ink-soft: #454F55;
+    --pen-red: #C0392B;
+    --pen-green: #1F6F54;
+    --line: #B9C2C6;
+    --radius: 3px;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Work Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+
+  a{ color: inherit; }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wordmark{
+    display:flex;
+    align-items:baseline;
+    gap: 2px;
+    font-family:'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .wordmark .mark{
+    color: var(--pen-red);
+    font-size: 34px;
+    line-height: 0;
+    position: relative;
+    top: 6px;
+  }
+  header nav{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+  }
+  .back-link{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-decoration: none;
+    letter-spacing: 0.02em;
+  }
+  .back-link:hover{ color: var(--pen-red); }
+
+  /* ---------- hero / intro ---------- */
+  /* ---------- tool ---------- */
+  .tool-wrap{
+    margin: 20px 0;
+    padding: 0 24px;
+  }
+
+  .tool{
+    position: relative;
+    display:grid;
+    grid-template-columns: 1fr 64px 1fr;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .pane{
+    display:flex;
+    flex-direction:column;
+    background: #fff;
+    border: 1px solid var(--line);
+  }
+  .pane:first-child{ border-radius: var(--radius) 0 0 var(--radius); }
+  .pane:last-child{ border-radius: 0 var(--radius) var(--radius) 0; }
+
+  .pane-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .pane-head h2{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin:0;
+  }
+  .pane-head .count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  textarea{
+    flex: 1;
+    min-height: 60vh;
+    border: none;
+    resize: vertical;
+    padding: 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: transparent;
+    outline: none;
+  }
+  textarea::placeholder{ color: #9AA5AA; }
+
+  /* the divider comma */
+  .divider{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position: relative;
+    background: var(--paper);
+  }
+  .divider .glyph{
+    font-family:'Fraunces', serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 92px;
+    color: var(--pen-red);
+    line-height: 0;
+    user-select:none;
+    transform: rotate(6deg);
+    transition: transform .25s ease;
+  }
+  .divider .glyph.pulse{
+    animation: pulse .4s ease;
+  }
+  @keyframes pulse{
+    0%{ transform: rotate(6deg) scale(1); }
+    40%{ transform: rotate(6deg) scale(1.35); }
+    100%{ transform: rotate(6deg) scale(1); }
+  }
+
+  .arrows{
+    position:absolute;
+    bottom: 14px;
+    display:flex;
+    flex-direction:column;
+    gap: 6px;
+  }
+  .arrows button{
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink-soft);
+    font-size: 15px;
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .arrows button:hover{ border-color: var(--pen-red); color: var(--pen-red); }
+
+  .pane-actions{
+    display:flex;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  button.btn{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity .15s ease;
+  }
+  button.btn.ghost{
+    background: transparent;
+    color: var(--ink);
+  }
+  button.btn:hover{ opacity: .8; }
+  button.btn.primary{
+    background: var(--pen-red);
+    border-color: var(--pen-red);
+  }
+  button.btn.small{ padding: 6px 10px; font-size: 11.5px; }
+
+  /* ---------- settings ---------- */
+  .settings{
+    margin: 20px 0 40px;
+    padding: 0 24px;
+  }
+  .settings > summary{
+    cursor: pointer;
+    list-style: none;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .settings > summary::-webkit-details-marker{ display:none; }
+  .settings > summary:before{
+    content: "+";
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--pen-red);
+    font-size: 15px;
+  }
+  .settings[open] > summary:before{ content: "–"; }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 26px 32px;
+    padding: 28px 0 8px;
+  }
+  .field label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .field .hint{
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    line-height: 1.4;
+  }
+  select, input[type="text"], input[type="number"]{
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+  }
+  .toggle-row{
+    display:flex;
+    gap: 8px;
+  }
+  .toggle-row button{
+    flex:1;
+    padding: 8px 6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink-soft);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .toggle-row button.active{
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .tag-pair{
+    display:flex;
+    gap: 8px;
+  }
+
+  /* ---------- about ---------- */
+  .about{
+    max-width: 1180px;
+    margin: 0 auto 80px;
+    padding: 0 40px;
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 40px;
+  }
+  .about h3{
+    font-family:'Fraunces', serif;
+    font-size: 19px;
+    margin: 0 0 10px;
+  }
+  .about p{
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+  .about .term{
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 26px 0;
+    display:flex;
+    gap: 22px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .about .term .word{
+    font-family:'Fraunces', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--pen-red);
+    white-space: nowrap;
+  }
+  .about .term p{ max-width: 62ch; }
+
+  footer{
+    padding: 26px 40px 50px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  @media (max-width: 860px){
+    .tool{ grid-template-columns: 1fr; }
+    .divider{ padding: 10px 0; }
+    .divider .glyph{ font-size: 46px; transform: rotate(0); }
+    .divider .glyph.pulse{ animation: pulseMobile .4s ease; }
+    @keyframes pulseMobile{
+      0%{ transform: scale(1); } 40%{ transform: scale(1.3); } 100%{ transform: scale(1); }
+    }
+    .arrows{ position: static; flex-direction: row; justify-content:center; padding-bottom: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark"><span class="mark">,</span>Splice</div>
+  <a href="/" class="back-link">← Utilities</a>
+</header>
+
+<div class="tool-wrap">
+  <div class="tool">
+    <div class="pane">
+      <div class="pane-head">
+        <h2>Column — one item per line</h2>
+        <span class="count" id="countLeft">0 lines</span>
+      </div>
+      <textarea id="inputArea" placeholder="20740&#10;20741&#10;20742&#10;20743"></textarea>
+      <div class="pane-actions">
+        <button class="btn ghost small" id="clearLeft">Clear</button>
+      </div>
+    </div>
+
+    <div class="divider">
+      <div class="glyph" id="glyph">,</div>
+      <div class="arrows">
+        <button id="runRight" title="Join column into delimited string">→</button>
+        <button id="runLeft" title="Split delimited string into column">←</button>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-head">
+        <h2>Delimited string</h2>
+        <span class="count" id="countRight">0 items</span>
+      </div>
+      <textarea id="outputArea" placeholder="20740, 20741, 20742, 20743"></textarea>
+      <div class="pane-actions">
+        <button class="btn primary small" id="copyRight">Copy output</button>
+        <button class="btn ghost small" id="clearRight">Clear</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<details class="settings" open>
+  <summary>Converter settings</summary>
+  <div class="grid">
+
+    <div class="field">
+      <label>Delimiter</label>
+      <select id="delimiterSelect">
+        <option value=",">Comma  ,</option>
+        <option value=";">Semicolon  ;</option>
+        <option value="|">Pipe  |</option>
+        <option value=" ">Space</option>
+        <option value="\n">New line</option>
+        <option value="\t">Tab</option>
+        <option value="custom">Custom…</option>
+      </select>
+      <input type="text" id="customDelimiter" placeholder="e.g. -- or ::" style="margin-top:8px; display:none;">
+    </div>
+
+    <div class="field">
+      <label>Explode input first</label>
+      <select id="explodeSelect">
+        <option value="none">Off</option>
+        <option value=" ">Space</option>
+        <option value=",">Comma</option>
+        <option value=";">Semicolon</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Quote each item</label>
+      <div class="toggle-row" id="quoteToggle">
+        <button data-val="none" class="active">None</button>
+        <button data-val="single">' '</button>
+        <button data-val="double">" "</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Remove duplicates</label>
+      <div class="toggle-row" id="dedupeToggle">
+        <button data-val="no" class="active">No</button>
+        <button data-val="yes">Yes</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Drop empty lines</label>
+      <div class="toggle-row" id="tidyToggle">
+        <button data-val="yes" class="active">Yes</button>
+        <button data-val="no">No</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Wrap each item in tags</label>
+      <div class="tag-pair">
+        <input type="text" id="tagOpen" placeholder="open, e.g. &lt;li&gt;">
+        <input type="text" id="tagClose" placeholder="close, e.g. &lt;/li&gt;">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>New line every N items</label>
+      <input type="number" id="intervalInput" min="0" placeholder="0 = off">
+    </div>
+
+  </div>
+</details>
+
+<script>
+(function(){
+  const inputArea = document.getElementById('inputArea');
+  const outputArea = document.getElementById('outputArea');
+  const countLeft = document.getElementById('countLeft');
+  const countRight = document.getElementById('countRight');
+  const glyph = document.getElementById('glyph');
+
+  const delimiterSelect = document.getElementById('delimiterSelect');
+  const customDelimiter = document.getElementById('customDelimiter');
+  const explodeSelect = document.getElementById('explodeSelect');
+  const tagOpen = document.getElementById('tagOpen');
+  const tagClose = document.getElementById('tagClose');
+  const intervalInput = document.getElementById('intervalInput');
+
+  let quoteMode = 'none';
+  let dedupe = false;
+  let tidy = true;
+
+  function setupToggle(id, onChange){
+    const el = document.getElementById(id);
+    el.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        el.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        onChange(btn.dataset.val);
+      });
+    });
+  }
+  setupToggle('quoteToggle', v => quoteMode = v);
+  setupToggle('dedupeToggle', v => dedupe = (v === 'yes'));
+  setupToggle('tidyToggle', v => tidy = (v === 'yes'));
+
+  delimiterSelect.addEventListener('change', ()=>{
+    customDelimiter.style.display = delimiterSelect.value === 'custom' ? 'block' : 'none';
+  });
+
+  function getDelimiter(){
+    const v = delimiterSelect.value;
+    if(v === 'custom') return customDelimiter.value || ',';
+    if(v === '\\n') return '\n';
+    if(v === '\\t') return '\t';
+    return v;
+  }
+
+  function quoteItem(s){
+    if(quoteMode === 'single') return `'${s}'`;
+    if(quoteMode === 'double') return `"${s}"`;
+    return s;
+  }
+
+  function wrapTags(s){
+    const o = tagOpen.value || '';
+    const c = tagClose.value || '';
+    return o + s + c;
+  }
+
+  function updateCounts(){
+    const linesN = inputArea.value.split(/\r?\n/).filter(l => l.length).length;
+    countLeft.textContent = `${linesN} line${linesN === 1 ? '' : 's'}`;
+    const items = outputArea.value.length ? outputArea.value.split(/\r?\n/).length : 0;
+  }
+
+  function pulseGlyph(){
+    glyph.classList.remove('pulse');
+    void glyph.offsetWidth;
+    glyph.classList.add('pulse');
+  }
+
+  function joinForward(){
+    let lines = inputArea.value.split(/\r?\n/);
+
+    const explodeChar = explodeSelect.value;
+    if(explodeChar !== 'none'){
+      lines = lines.flatMap(l => l.split(explodeChar));
+    }
+
+    lines = lines.map(l => l.trim());
+    if(tidy) lines = lines.filter(l => l.length > 0);
+    if(dedupe) lines = [...new Set(lines)];
+
+    lines = lines.map(quoteItem).map(wrapTags);
+
+    const delim = getDelimiter();
+    const interval = parseInt(intervalInput.value, 10);
+
+    let out = '';
+    if(interval > 0){
+      let rows = [];
+      for(let i = 0; i < lines.length; i += interval){
+        rows.push(lines.slice(i, i + interval).join(delim));
+      }
+      out = rows.join('\n');
+    } else {
+      out = lines.join(delim);
+    }
+
+    outputArea.value = out;
+    countRight.textContent = `${lines.length} item${lines.length === 1 ? '' : 's'}`;
+    pulseGlyph();
+  }
+
+  function splitBackward(){
+    const delim = getDelimiter();
+    let text = outputArea.value;
+    let items;
+    if(delim === '\n'){
+      items = text.split('\n');
+    } else {
+      items = text.split(delim === '' ? ',' : delim);
+    }
+    items = items.map(s => s.trim());
+    if(tidy) items = items.filter(s => s.length > 0);
+    if(dedupe) items = [...new Set(items)];
+
+    inputArea.value = items.join('\n');
+    updateCounts();
+    pulseGlyph();
+  }
+
+  document.getElementById('runRight').addEventListener('click', joinForward);
+  document.getElementById('runLeft').addEventListener('click', splitBackward);
+
+  document.getElementById('clearLeft').addEventListener('click', ()=>{ inputArea.value=''; updateCounts(); });
+  document.getElementById('clearRight').addEventListener('click', ()=>{ outputArea.value=''; countRight.textContent='0 items'; });
+
+  document.getElementById('copyRight').addEventListener('click', async ()=>{
+    if(!outputArea.value) return;
+    try{
+      await navigator.clipboard.writeText(outputArea.value);
+      const btn = document.getElementById('copyRight');
+      const original = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(()=> btn.textContent = original, 1200);
+    }catch(e){
+      outputArea.select();
+      document.execCommand('copy');
+    }
+  });
+
+  inputArea.addEventListener('input', updateCounts);
+  updateCounts();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token — JWT decoder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #E7EBEE;
+    --panel: #DCE2E5;
+    --ink: #14181C;
+    --ink-soft: #454F55;
+    --pen-red: #C0392B;
+    --pen-green: #1F6F54;
+    --line: #B9C2C6;
+    --radius: 3px;
+  }
+
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Work Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+
+  a{ color: inherit; }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wordmark{
+    display:flex;
+    align-items:baseline;
+    gap: 6px;
+    font-family:'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .wordmark .mark{
+    color: var(--pen-red);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 30px;
+    font-weight: 700;
+  }
+  .back-link{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-decoration: none;
+    letter-spacing: 0.02em;
+  }
+  .back-link:hover{ color: var(--pen-red); }
+
+  .input-wrap{
+    margin: 20px 24px 0;
+  }
+  .pane{
+    display:flex;
+    flex-direction:column;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .pane-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .pane-head h2{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin:0;
+  }
+  .pane-head .count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .pane-head .count.ok{ color: var(--pen-green); }
+  .pane-head .count.err{ color: var(--pen-red); }
+
+  textarea{
+    border: none;
+    resize: vertical;
+    padding: 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: transparent;
+    outline: none;
+    width: 100%;
+  }
+  textarea::placeholder{ color: #9AA5AA; }
+
+  #tokenArea{ min-height: 120px; }
+
+  .pane-actions{
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .pane-actions .error{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--pen-red);
+    margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  button.btn{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity .15s ease;
+  }
+  button.btn.ghost{
+    background: transparent;
+    color: var(--ink);
+  }
+  button.btn:hover{ opacity: .8; }
+  button.btn.small{ padding: 6px 10px; font-size: 11.5px; }
+
+  .parts{
+    margin: 20px 24px 40px;
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .parts .pane textarea{
+    min-height: 240px;
+  }
+  .part-header .pane-head{ border-top: 3px solid #6B7CB8; }
+  .part-payload .pane-head{ border-top: 3px solid var(--pen-red); }
+  .part-signature .pane-head{ border-top: 3px solid var(--ink-soft); }
+
+  .settings{
+    margin: 0 24px 40px;
+  }
+  .settings > summary{
+    cursor: pointer;
+    list-style: none;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .settings > summary::-webkit-details-marker{ display:none; }
+  .settings > summary:before{
+    content: "+";
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--pen-red);
+    font-size: 15px;
+  }
+  .settings[open] > summary:before{ content: "–"; }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 26px 32px;
+    padding: 28px 0 8px;
+  }
+  .field label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  select{
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+  }
+
+  @media (max-width: 860px){
+    .parts{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark"><span class="mark">.</span>Token</div>
+  <a href="/" class="back-link">← Utilities</a>
+</header>
+
+<div class="input-wrap">
+  <div class="pane">
+    <div class="pane-head">
+      <h2>Encoded token</h2>
+      <span class="count" id="expiryStatus"></span>
+    </div>
+    <textarea id="tokenArea" placeholder="eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.signature"></textarea>
+    <div class="pane-actions">
+      <button class="btn ghost small" id="clearToken">Clear</button>
+      <span class="error" id="errorMsg"></span>
+    </div>
+  </div>
+</div>
+
+<div class="parts">
+  <div class="pane part-header">
+    <div class="pane-head">
+      <h2>Header</h2>
+      <span class="count" id="algLabel"></span>
+    </div>
+    <textarea id="headerArea" readonly placeholder="Header JSON"></textarea>
+    <div class="pane-actions">
+      <button class="btn ghost small" id="copyHeader">Copy</button>
+    </div>
+  </div>
+
+  <div class="pane part-payload">
+    <div class="pane-head">
+      <h2>Payload</h2>
+      <span class="count" id="claimCount"></span>
+    </div>
+    <textarea id="payloadArea" readonly placeholder="Payload JSON"></textarea>
+    <div class="pane-actions">
+      <button class="btn ghost small" id="copyPayload">Copy</button>
+    </div>
+  </div>
+
+  <div class="pane part-signature">
+    <div class="pane-head">
+      <h2>Signature</h2>
+      <span class="count">raw</span>
+    </div>
+    <textarea id="signatureArea" readonly placeholder="Signature segment"></textarea>
+    <div class="pane-actions">
+      <button class="btn ghost small" id="copySignature">Copy</button>
+    </div>
+  </div>
+</div>
+
+<details class="settings" open>
+  <summary>Decoder settings</summary>
+  <div class="grid">
+    <div class="field">
+      <label>Indent</label>
+      <select id="indentSelect">
+        <option value="2">2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="tab">Tab</option>
+      </select>
+    </div>
+  </div>
+</details>
+
+<script>
+(function(){
+  const tokenArea = document.getElementById('tokenArea');
+  const headerArea = document.getElementById('headerArea');
+  const payloadArea = document.getElementById('payloadArea');
+  const signatureArea = document.getElementById('signatureArea');
+  const errorMsg = document.getElementById('errorMsg');
+  const expiryStatus = document.getElementById('expiryStatus');
+  const algLabel = document.getElementById('algLabel');
+  const claimCount = document.getElementById('claimCount');
+  const indentSelect = document.getElementById('indentSelect');
+
+  function getIndent(){
+    const v = indentSelect.value;
+    return v === 'tab' ? '\t' : parseInt(v, 10);
+  }
+
+  function base64UrlDecode(str){
+    let norm = str.replace(/-/g, '+').replace(/_/g, '/');
+    while(norm.length % 4) norm += '=';
+    const binary = atob(norm);
+    const bytes = new Uint8Array(binary.length);
+    for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function setError(msg){ errorMsg.textContent = msg || ''; }
+
+  function clearParts(){
+    headerArea.value = '';
+    payloadArea.value = '';
+    signatureArea.value = '';
+    expiryStatus.textContent = '';
+    expiryStatus.className = 'count';
+    algLabel.textContent = '';
+    claimCount.textContent = '';
+  }
+
+  function decodeToken(){
+    const token = tokenArea.value.trim();
+    if(!token){ clearParts(); setError(''); return; }
+
+    const parts = token.split('.');
+    if(parts.length !== 3){
+      clearParts();
+      setError('Not a valid JWT — expected 3 dot-separated segments, found ' + parts.length);
+      return;
+    }
+
+    try{
+      const header = JSON.parse(base64UrlDecode(parts[0]));
+      const payload = JSON.parse(base64UrlDecode(parts[1]));
+      const indent = getIndent();
+
+      headerArea.value = JSON.stringify(header, null, indent);
+      payloadArea.value = JSON.stringify(payload, null, indent);
+      signatureArea.value = parts[2];
+
+      algLabel.textContent = header.alg ? `alg: ${header.alg}` : '';
+      claimCount.textContent = `${Object.keys(payload).length} claims`;
+
+      if(typeof payload.exp === 'number'){
+        const expDate = new Date(payload.exp * 1000);
+        const expired = expDate.getTime() < Date.now();
+        expiryStatus.textContent = expired
+          ? `Expired ${expDate.toLocaleString()}`
+          : `Valid until ${expDate.toLocaleString()}`;
+        expiryStatus.className = expired ? 'count err' : 'count ok';
+      } else {
+        expiryStatus.textContent = '';
+        expiryStatus.className = 'count';
+      }
+
+      setError('');
+    }catch(e){
+      clearParts();
+      setError('Could not decode — ' + e.message);
+    }
+  }
+
+  function copyField(el, btn){
+    if(!el.value) return;
+    navigator.clipboard.writeText(el.value).then(()=>{
+      const original = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(()=> btn.textContent = original, 1200);
+    }).catch(()=>{
+      el.select();
+      document.execCommand('copy');
+    });
+  }
+
+  document.getElementById('copyHeader').addEventListener('click', (e)=> copyField(headerArea, e.target));
+  document.getElementById('copyPayload').addEventListener('click', (e)=> copyField(payloadArea, e.target));
+  document.getElementById('copySignature').addEventListener('click', (e)=> copyField(signatureArea, e.target));
+
+  document.getElementById('clearToken').addEventListener('click', ()=>{
+    tokenArea.value = '';
+    clearParts();
+    setError('');
+  });
+
+  indentSelect.addEventListener('change', decodeToken);
+  tokenArea.addEventListener('input', decodeToken);
+})();
+</script>
+
+</body>
+</html>
